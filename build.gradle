@@ -1,0 +1,60 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+plugins {
+    id 'groovy-setup'
+    id 'tools-setup'
+    id 'test-setup'
+    id 'application'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'io.modelcontextprotocol.sdk:mcp:1.1.2'
+    implementation 'org.jsoup:jsoup:1.22.2'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.17'
+}
+
+application {
+    mainClass = 'policymcp.Server'
+    applicationName = 'asf-policy-mcp'
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
+}
+
+tasks.named('run') {
+    standardInput = System.in
+}
+
+def toolchainLauncher = javaToolchains.launcherFor(java.toolchain)
+
+tasks.named('startScripts').configure {
+    inputs.property('toolchainPath', toolchainLauncher.map { it.metadata.installationPath.asFile.absolutePath })
+    doLast {
+        def javaHome = toolchainLauncher.get().metadata.installationPath.asFile.absolutePath
+        // Pin JAVA_HOME to the toolchain JDK so the launcher always uses it,
+        // regardless of what's on PATH at runtime.
+        unixScript.text = unixScript.text.replaceFirst(
+            /(?m)^#!\/.*$/,
+            { match -> match + "\nexport JAVA_HOME=\"${javaHome}\"" }
+        )
+        windowsScript.text = windowsScript.text.replaceFirst(
+            /(?im)^@rem Add default JVM options here.*$/,
+            { match -> "set JAVA_HOME=${javaHome.replace('/', '\\\\')}\r\n" + match }
+        )
+    }
+}
