@@ -84,6 +84,30 @@ channels," and binds everyone "who participates in the Apache community" whether
 That said, linking to the CoC (and to the event CoC for project events) is widely considered best practice and most active TLPs do it. So: strictly optional, strongly recommended.
 ```
 
+## Use with opencode
+
+opencode reads `opencode.json` (no CLI registration command). Pick the scope:
+
+- **User-scoped** (every project): `~/.config/opencode/opencode.json`
+- **Project-scoped** (this repo only): `opencode.json` at the project root — project config wins if both exist
+
+Add an `mcp` entry with `type: "local"` and the launcher as an argv array:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "asf-policy": {
+      "type": "local",
+      "command": ["<absolute path to repo>/build/install/asf-policy-mcp/bin/asf-policy-mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+Configs from different scopes are merged, so adding the server globally doesn't conflict with project-specific entries elsewhere.
+
 ## Use with Claude Desktop or Codex
 
 Add to your client's MCP config (e.g. `~/Library/Application Support/Claude/claude_desktop_config.json`
