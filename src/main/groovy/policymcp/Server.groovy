@@ -27,11 +27,11 @@ import java.util.function.BiFunction
 
 class Server {
 
-    static final String LIST_SCHEMA = JsonOutput.toJson([
+    static val LIST_SCHEMA = JsonOutput.toJson([
         type: 'object', properties: [:], required: [],
     ])
 
-    static final String GET_SCHEMA = JsonOutput.toJson([
+    static val GET_SCHEMA = JsonOutput.toJson([
         type      : 'object',
         properties: [
             key          : [type: 'string', description: 'Policy key (e.g. release_policy, branding, incubator).'],
@@ -40,7 +40,7 @@ class Server {
         required  : ['key'],
     ])
 
-    static final String SEARCH_SCHEMA = JsonOutput.toJson([
+    static val SEARCH_SCHEMA = JsonOutput.toJson([
         type      : 'object',
         properties: [
             query      : [type: 'string', description: 'Search term or phrase.'],
@@ -49,7 +49,7 @@ class Server {
         required  : ['query'],
     ])
 
-    static final String REFRESH_SCHEMA = JsonOutput.toJson([
+    static val REFRESH_SCHEMA = JsonOutput.toJson([
         type      : 'object',
         properties: [
             keys: [

@@ -16,7 +16,7 @@
 package policymcp
 
 class Sources {
-    static final Map<String, Map<String, String>> POLICY_SOURCES = [
+    static val POLICY_SOURCES = [
         pmc: [
             title: 'PMC Guide (Mailing Lists, Committers, PMC Members)',
             url: 'https://www.apache.org/dev/pmc.html',

@@ -18,18 +18,12 @@ package policymcp
 import groovy.http.HttpBuilder
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
-import org.jsoup.Jsoup
+
+import module org.jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
-import org.jsoup.nodes.TextNode
-import org.jsoup.select.NodeTraversor
-import org.jsoup.select.NodeVisitor
 
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.Paths
-import java.nio.file.StandardCopyOption
+import java.nio.file.*
 import java.time.Duration
 
 class Fetcher {
