@@ -60,7 +60,8 @@ claude mcp add --scope user asf-policy "$(pwd)/build/install/asf-policy-mcp/bin/
 Either form persists to `~/.claude.json`. Use `claude mcp list` to verify, then
 restart Claude Code in this directory; on first use the server prompts for approval.
 
-You should then be able to ask questions about ASF policies in natural language, with answers citing the relevant policy sections., for example:
+You should then be able to ask questions about ASF policies in natural language,
+with answers citing the relevant policy sections, for example:
 
 ```
 ❯ Is it mandatory for a project to have a code of conduct listed on their website?
@@ -84,9 +85,9 @@ channels," and binds everyone "who participates in the Apache community" whether
 That said, linking to the CoC (and to the event CoC for project events) is widely considered best practice and most active TLPs do it. So: strictly optional, strongly recommended.
 ```
 
-## Use with opencode
+## Use with OpenCode
 
-opencode reads `opencode.json` (no CLI registration command). Pick the scope:
+OpenCode reads `opencode.json` (no CLI registration command). Pick the scope:
 
 - **User-scoped** (every project): `~/.config/opencode/opencode.json`
 - **Project-scoped** (this repo only): `opencode.json` at the project root — project config wins if both exist
@@ -123,6 +124,13 @@ on macOS):
 }
 ```
 
+## Use with other MCP clients
+
+Other MCP clients (Cursor, Cline, Zed, Continue, Goose, …): any client that
+supports stdio MCP servers can spawn the launcher at
+`<absolute path to repo>/build/install/asf-policy-mcp/bin/asf-policy-mcp` —
+consult your client's MCP config docs for the exact JSON shape.
+
 ## Verify locally
 
 Pipe a JSON-RPC sequence at the launcher to confirm it answers (the trailing `sleep`
@@ -138,10 +146,58 @@ keeps stdin open while responses drain — without it the transport closes mid-f
 
 You should see two JSON-RPC responses on stdout, listing the four tools.
 
+<!--
+Or, the equivalent in groovyConsole — parses the responses and prints just
+the relevant bits:
+
+```groovy
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+def launcher = '<absolute path to repo>/build/install/asf-policy-mcp/bin/asf-policy-mcp'
+
+def proc = [launcher].execute()
+try {
+    def stdin = proc.outputStream
+    def stdout = proc.inputStream.newReader()
+    def slurp = new JsonSlurper()
+    def send = { Map msg ->
+        stdin << JsonOutput.toJson(msg) + '\n'
+        stdin.flush()
+    }
+
+    send(jsonrpc: '2.0', id: 1, method: 'initialize',
+         params: [protocolVersion: '2024-11-05', capabilities: [:],
+                  clientInfo: [name: 'console-probe', version: '0.1']])
+    println "server: ${slurp.parseText(stdout.readLine()).result.serverInfo}"
+
+    send(jsonrpc: '2.0', method: 'notifications/initialized', params: [:])
+
+    send(jsonrpc: '2.0', id: 2, method: 'tools/list', params: [:])
+    def tools = slurp.parseText(stdout.readLine()).result.tools
+    println "tools : ${tools*.name}"
+} finally {
+    proc.outputStream.close()
+    proc.destroy()
+    proc.waitForOrKill(2000)
+}
+```
+
+Expected output:
+
+```
+server: [name:asf-policy, version:0.1.0]
+tools : [list_policies, get_policy, search_policies, refresh_cache]
+```
+
+![](VerifyScreenshot.png)
+-->
+
 ## Test
 
 ```sh
 ./gradlew test
+Gradle Test Run :test: 33 passed (33 tests)
 ```
 
 The suite exercises HTML extraction, cache TTL semantics, concurrent-write
@@ -150,10 +206,11 @@ safety of the on-disk cache, and an in-memory MCP server roundtrip
 
 ## Notes
 
-- Cache file: `~/.cache/groovy-policy-mcp/policy_cache.json` (separate from the Python port).
-- Compiles and runs on **JDK 25** via Gradle toolchains (auto-detected/auto-downloaded).
+- Cache file: `~/.cache/groovy-policy-mcp/policy_cache.json` (separate from the Python port but could co-exist).
+- Compiles and runs on **JDK 25** via Gradle toolchains (auto-detected/auto-downloaded) but would run on other versions.
 - Uses the new Groovy 6 `groovy-http-builder` module for HTTP and Jsoup for HTML extraction.
-- Parallel policy fetches use `Executors.newVirtualThreadPerTaskExecutor()`, so each
+- Parallel policy fetches use Groovy 6's structured concurrency port —
+  `ParallelScope.withPool(Pool.io()) { keys.collectParallel { ... } }` — so each
   HTTP request rides its own virtual thread.
 - The launcher produced by `installDist` pins `JAVA_HOME` to the toolchain JDK 25
   install, so you don't need JDK 25 on your `PATH` to run it.
